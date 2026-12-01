@@ -117,7 +117,7 @@ jobs:
           cmake --preset ${{ matrix.preset }} "${extra_args[@]}"
 
       - name: Build
-        run: cmake --build --preset ${{ matrix.preset }} --parallel
+        run: cmake --build --preset ${{ matrix.preset }} --parallel ${{ runner.os == 'macOS' && '3' || '2' }}
 
       - name: Import Apple certificate
         if: runner.os == 'macOS' && github.event_name != 'pull_request'
