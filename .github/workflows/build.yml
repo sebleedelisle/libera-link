@@ -11,6 +11,10 @@ on:
 env:
   LIBUSB_VERSION: 1.0.30
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   build:
     name: Build (${{ matrix.os }})
@@ -106,6 +110,14 @@ jobs:
           Copy-Item "$extractDir\VS2022\MS64\dll\libusb-1.0.lib" $targetDir
           Copy-Item "$extractDir\VS2022\MS64\dll\libusb-1.0.pdb" $targetDir
 
+      - name: Restore native build cache
+        uses: ./.github/actions/native-cache
+        with:
+          mode: restore
+          kind: Release
+          paths: |
+            build
+
       - name: Configure
         shell: bash
         run: |
@@ -117,8 +129,17 @@ jobs:
           cmake --preset ${{ matrix.preset }} "${extra_args[@]}"
 
       - name: Build
-        run: cmake --build --preset ${{ matrix.preset }} --parallel
+        run: cmake --build --preset ${{ matrix.preset }} --parallel ${{ runner.os == 'macOS' && '3' || runner.os == 'Linux' && '4' || '2' }}
 
+
+      - name: Snapshot native build cache
+        if: github.event_name != 'pull_request'
+        uses: ./.github/actions/native-cache
+        with:
+          mode: save
+          kind: Release
+          paths: |
+            build
       - name: Import Apple certificate
         if: runner.os == 'macOS' && github.event_name != 'pull_request'
         env:
@@ -406,6 +427,8 @@ jobs:
     steps:
       - name: Download artifacts
         uses: actions/download-artifact@v7
+        with:
+          pattern: libera-link-*
 
       - name: Prepare release identity
         id: release_identity
